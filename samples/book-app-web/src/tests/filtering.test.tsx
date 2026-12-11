@@ -9,13 +9,40 @@ const defaultFilters: BookFiltersState = {
 };
 
 describe("filterBooks", () => {
-  it("matches title and author searches without depending on letter case", () => {
+  it.each(["hobbit", "tolkien"])("returns the same results for lowercase and uppercase %s", (searchTerm) => {
+    const lowercaseResults = filterBooks(books, {
+      ...defaultFilters,
+      searchTerm
+    });
+    const uppercaseResults = filterBooks(books, {
+      ...defaultFilters,
+      searchTerm: searchTerm.toUpperCase()
+    });
+
+    expect(lowercaseResults.map((book) => book.title)).toEqual(["The Hobbit"]);
+    expect(uppercaseResults).toEqual(lowercaseResults);
+  });
+
+  it.each(["  hObBiT  ", "  tOlKiEn  "])("matches a padded mixed-case search: %s", (searchTerm) => {
     const results = filterBooks(books, {
       ...defaultFilters,
-      searchTerm: "hobbit"
+      searchTerm
     });
 
     expect(results.map((book) => book.title)).toEqual(["The Hobbit"]);
+  });
+
+  it("combines a case-insensitive search with genre and reading status", () => {
+    const filters: BookFiltersState = {
+      ...defaultFilters,
+      searchTerm: "hObBiT",
+      selectedGenre: "Fantasy",
+      readingStatus: "read"
+    };
+
+    expect(filterBooks(books, filters).map((book) => book.title)).toEqual(["The Hobbit"]);
+    expect(filterBooks(books, { ...filters, readingStatus: "unread" })).toEqual([]);
+    expect(filterBooks(books, { ...filters, selectedGenre: "Mystery" })).toEqual([]);
   });
 
   it("filters by genre and reading status together", () => {
